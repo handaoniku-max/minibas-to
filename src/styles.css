@@ -901,3 +901,30 @@ select.input.grow {
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
+
+/* 試合日の画面タブ（開いている画面だけ色付き） */
+.day-header > * + * {
+  margin-top: 8px;
+}
+.day-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 2px solid var(--line);
+}
+.day-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 10px 10px 0 0;
+  margin-bottom: -2px;
+  border-bottom: 2px solid transparent;
+}
+.day-tabs a.on {
+  background: var(--primary);
+  color: #fff;
+  border-bottom-color: var(--primary);
+}

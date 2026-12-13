@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import DayHeader from '../components/DayHeader';
 import { api } from '../lib/api';
 import { activeMembers, formatDayTitle, gamesOfDay, isAttending } from '../lib/domain';
 import type { Game } from '../lib/types';
@@ -59,13 +60,7 @@ export default function DayDetail() {
 
   return (
     <div className="stack">
-      <Link to="/days" className="back">← 試合日一覧</Link>
-      <h1>{formatDayTitle(day)}</h1>
-
-      <div className="grid-2">
-        <Link to={`/days/${day.id}/shift`} className="btn btn-primary">シフト編集</Link>
-        <Link to={`/days/${day.id}/records`} className="btn">実績入力</Link>
-      </div>
+      <DayHeader day={day} />
 
       <section className="card">
         <h3>日付・会場</h3>

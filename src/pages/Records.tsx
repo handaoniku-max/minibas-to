@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import DayHeader from '../components/DayHeader';
 import { api, type RecordsForGame } from '../lib/api';
 import {
   activeMembers,
   buildSlots,
-  formatDayTitle,
   gameLabel,
   gamesOfDay,
   isDayConfirmed,
@@ -121,10 +121,7 @@ export default function Records() {
 
   return (
     <div className="stack">
-      <Link to={`/days/${day.id}`} className="back">← 試合日</Link>
-      <h1>
-        実績入力 <small className="muted">{formatDayTitle(day)}</small>
-      </h1>
+      <DayHeader day={day} />
       {!confirmed && <p className="card warn-card small">この日のシフトはまだ確定していません。<Link to={`/days/${day.id}/shift`}>シフト編集へ</Link></p>}
 
       {pendingGames.length > 1 && (

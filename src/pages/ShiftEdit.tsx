@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import DayHeader from '../components/DayHeader';
 import LevelMark from '../components/LevelMark';
 import Sheet from '../components/Sheet';
 import { api } from '../lib/api';
@@ -7,7 +8,6 @@ import { autoAssign, pickSupporter } from '../lib/autoAssign';
 import {
   attendeesOf,
   buildSlots,
-  formatDayTitle,
   gameLabel,
   gamesOfDay,
   isAttending,
@@ -138,10 +138,7 @@ export default function ShiftEdit() {
 
   return (
     <div className="stack">
-      <Link to={`/days/${day.id}`} className="back">← 試合日</Link>
-      <h1>
-        シフト編集 <small className="muted">{formatDayTitle(day)}</small>
-      </h1>
+      <DayHeader day={day} />
       <p className="muted small">
         参加 {attendees.length} 人・{games.length} 試合
         <Link to={`/days/${day.id}`}>参加・不参加を変更</Link>
