@@ -1,0 +1,196 @@
+import type { SeasonCounts } from './autoAssign';
+import type { AllData, Assignment, Game, GameDay, Level, Member, RecordRow, Role } from './types';
+
+export function todayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+export function formatDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const w = new Date(y, m - 1, d).getDay();
+  return `${m}/${d}(${WEEK[w]})`;
+}
+
+export function formatDayTitle(day: GameDay): string {
+  return `${formatDate(day.date)}${day.venue ? ` ${day.venue}` : ''}`;
+}
+
+export function activeRoles(data: AllData): Role[] {
+  return data.roles.filter((r) => r.active).sort((a, b) => a.sort_order - b.sort_order);
+}
+export function toRoles(data: AllData): Role[] {
+  return activeRoles(data).filter((r) => r.kind === 'to');
+}
+export function mopRole(data: AllData): Role | null {
+  return activeRoles(data).find((r) => r.kind === 'mop') ?? null;
+}
+
+export function activeMembers(data: AllData): Member[] {
+  return data.members
+    .filter((m) => m.active)
+    .sort((a, b) => (b.grade ?? 0) - (a.grade ?? 0) || a.display_name.localeCompare(b.display_name, 'ja'));
+}
+
+export function memberName(data: AllData, id: string | null | undefined): string {
+  if (!id) return '';
+  return data.members.find((m) => m.id === id)?.display_name ?? '（削除済み）';
+}
+
+export function makeLevelOf(data: AllData): (memberId: string, roleId: string) => Level {
+  const map = new Map(data.skills.map((s) => [`${s.member_id}:${s.role_id}`, s.level]));
+  return (m, r) => map.get(`${m}:${r}`) ?? 'x';
+}
+
+export function hasSkill(data: AllData, memberId: string, roleId: string): boolean {
+  return data.skills.some((s) => s.member_id === memberId && s.role_id === roleId);
+}
+
+export function gamesOfDay(data: AllData, dayId: string): Game[] {
+  return data.games.filter((g) => g.game_day_id === dayId).sort((a, b) => a.game_no - b.game_no);
+}
+
+export function isAttending(data: AllData, dayId: string, memberId: string): boolean {
+  const a = data.attendances.find((x) => x.game_day_id === dayId && x.member_id === memberId);
+  return a ? a.attending : true;
+}
+
+export function attendeesOf(data: AllData, dayId: string): Member[] {
+  return activeMembers(data).filter((m) => isAttending(data, dayId, m.id));
+}
+
+export function dayOfGame(data: AllData, gameId: string): GameDay | undefined {
+  const g = data.games.find((x) => x.id === gameId);
+  return g ? data.game_days.find((d) => d.id === g.game_day_id) : undefined;
+}
+
+/** 今季（settings.season_start 以降）の実績 */
+export function seasonRecords(data: AllData): RecordRow[] {
+  const dayById = new Map(data.game_days.map((d) => [d.id, d]));
+  const gameDay = new Map(data.games.map((g) => [g.id, dayById.get(g.game_day_id)]));
+  return data.records.filter((r) => {
+    const d = gameDay.get(r.game_id);
+    return d && d.date >= data.settings.season_start;
+  });
+}
+
+export interface SeasonStats extends SeasonCounts {
+  /** 未実施の回数 */
+  notDone: Record<string, number>;
+}
+
+/** 今季の確定済み実績（実施）から回数を数える */
+export function seasonCounts(data: AllData): SeasonStats {
+  const roleKind = new Map(data.roles.map((r) => [r.id, r.kind]));
+  const c: SeasonStats = { toTotal: {}, byRole: {}, mop: {}, support: {}, notDone: {} };
+  const inc = (o: Record<string, number>, k: string) => (o[k] = (o[k] ?? 0) + 1);
+  for (const r of seasonRecords(data)) {
+    if (r.status === 'not_done') {
+      inc(c.notDone, r.member_id);
+      continue;
+    }
+    if (r.position === 'support') {
+      inc(c.support, r.member_id);
+      continue;
+    }
+    c.byRole[r.member_id] ??= {};
+    inc(c.byRole[r.member_id], r.role_id);
+    if (roleKind.get(r.role_id) === 'mop') inc(c.mop, r.member_id);
+    else inc(c.toTotal, r.member_id);
+  }
+  return c;
+}
+
+/** シフトの1枠 */
+export interface Slot {
+  key: string;
+  game_id: string;
+  role_id: string;
+  slot: number;
+  member_id: string | null;
+  supporter_member_id: string | null;
+  supporter_name: string | null;
+  confirmed: boolean;
+  changed_after_confirm: boolean;
+}
+
+export const slotKey = (gameId: string, roleId: string, slot: number) => `${gameId}:${roleId}:${slot}`;
+
+/** 試合日の全枠（既存の担当を反映。未割り当ては空き枠） */
+export function buildSlots(data: AllData, dayId: string): Slot[] {
+  const games = gamesOfDay(data, dayId);
+  const tRoles = toRoles(data);
+  const mop = mopRole(data);
+  const existing = new Map<string, Assignment>();
+  for (const a of data.assignments) existing.set(slotKey(a.game_id, a.role_id, a.slot), a);
+  const confirmed = isDayConfirmed(data, dayId);
+
+  const make = (game: Game, roleId: string, slot: number): Slot => {
+    const key = slotKey(game.id, roleId, slot);
+    const a = existing.get(key);
+    return {
+      key,
+      game_id: game.id,
+      role_id: roleId,
+      slot,
+      member_id: a?.member_id ?? null,
+      supporter_member_id: a?.supporter_member_id ?? null,
+      supporter_name: a?.supporter_name ?? null,
+      confirmed,
+      changed_after_confirm: a?.changed_after_confirm ?? false,
+    };
+  };
+
+  const out: Slot[] = [];
+  for (const g of games) {
+    if (g.has_to) for (const r of tRoles) out.push(make(g, r.id, 0));
+    if (g.has_mop && mop) {
+      const extra = data.assignments.filter((a) => a.game_id === g.id && a.role_id === mop.id).map((a) => a.slot + 1);
+      const count = Math.max(data.settings.mop_count, ...extra, 0);
+      for (let i = 0; i < count; i++) out.push(make(g, mop.id, i));
+    }
+  }
+  return out;
+}
+
+export function isDayConfirmed(data: AllData, dayId: string): boolean {
+  const gs = new Set(gamesOfDay(data, dayId).map((g) => g.id));
+  return data.assignments.some((a) => gs.has(a.game_id) && a.confirmed);
+}
+
+export function hasAssignments(data: AllData, dayId: string): boolean {
+  const gs = new Set(gamesOfDay(data, dayId).map((g) => g.id));
+  return data.assignments.some((a) => gs.has(a.game_id) && (a.member_id || a.supporter_member_id || a.supporter_name));
+}
+
+export function recordsOfGame(data: AllData, gameId: string): RecordRow[] {
+  return data.records.filter((r) => r.game_id === gameId);
+}
+
+/** 実績が未入力の試合（確定シフトがあり、今日以前、実績なし） */
+export function pendingRecordGames(data: AllData): { day: GameDay; games: Game[] }[] {
+  const today = todayStr();
+  const out: { day: GameDay; games: Game[] }[] = [];
+  for (const day of [...data.game_days].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (day.date > today || !isDayConfirmed(data, day.id)) continue;
+    const games = gamesOfDay(data, day.id).filter(
+      (g) => (g.has_to || g.has_mop) && recordsOfGame(data, g.id).length === 0,
+    );
+    if (games.length) out.push({ day, games });
+  }
+  return out;
+}
+
+export function nextGameDay(data: AllData): GameDay | undefined {
+  const today = todayStr();
+  return [...data.game_days].sort((a, b) => a.date.localeCompare(b.date)).find((d) => d.date >= today);
+}
+
+export function gameLabel(g: Game): string {
+  return `第${g.game_no}試合${g.matchup ? ` ${g.matchup}` : ''}`;
+}
+
+export function shareUrl(dayId: string): string {
+  return `${location.origin}${location.pathname}#/share/${dayId}`;
+}
