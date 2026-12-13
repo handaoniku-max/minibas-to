@@ -928,3 +928,10 @@ select.input.grow {
   color: #fff;
   border-bottom-color: var(--primary);
 }
+.learn-link {
+  text-decoration: none;
+  cursor: pointer;
+}
+.learn-link:active {
+  background: #efe5ff;
+}

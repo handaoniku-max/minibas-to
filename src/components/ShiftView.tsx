@@ -1,4 +1,5 @@
 import LevelMark from './LevelMark';
+import { handbookLink, handbookPage } from '../lib/handbook';
 import {
   buildSlots,
   gameLabel,
@@ -46,16 +47,26 @@ export default function ShiftView({ data, dayId, showLearnList = true }: { data:
             {[...learn.entries()].map(([m, items]) => (
               <li key={m}>
                 <strong>{memberName(data, m)}</strong>：
-                {items.map((it, i) => (
-                  <span key={i} className="learn-role">
-                    {it.role}
-                    <small>（{it.game}）</small>
-                  </span>
-                ))}
+                {items.map((it, i) => {
+                  const link = handbookLink(it.role);
+                  return link ? (
+                    <a key={i} className="learn-role learn-link" href={link} target="_blank" rel="noopener">
+                      📖 {it.role}
+                      <small>（{it.game}・P.{handbookPage(it.role)}）</small>
+                    </a>
+                  ) : (
+                    <span key={i} className="learn-role">
+                      {it.role}
+                      <small>（{it.game}）</small>
+                    </span>
+                  );
+                })}
               </li>
             ))}
           </ul>
-          <p className="muted small">△・×の係は、当日は付き添いのもとでやります。それまでにやり方を覚えておこう。</p>
+          <p className="muted small">
+            △・×の係は、当日は付き添いのもとでやります。それまでにやり方を覚えておこう。📖 の係名をタップすると、TOハンドブックのそのページが開きます。
+          </p>
         </section>
       )}
 
