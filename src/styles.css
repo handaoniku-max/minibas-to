@@ -965,7 +965,7 @@ select.input.grow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 6px 10px;
 }
 .support-box {
