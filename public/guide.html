@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOかんたんガイド</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #fff; --text: #1d2433; --muted: #6b7486; --line: #dde2ec;
+    --primary: #1f5fbf; --primary-weak: #e6eefb;
+    --score: #1f5fbf; --flag: #c23b3b; --timer: #1d8a4e; --shot: #c77d00;
+    --radius: 12px;
+    font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif;
+    color: var(--text); background: var(--bg); -webkit-text-size-adjust: 100%;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-size: 16px; line-height: 1.7; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 14px 0 4px; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 4px 0; padding-left: 1.4em; }
+  li + li { margin-top: 2px; }
+  a { color: var(--primary); }
+  .lead { color: var(--muted); margin: 0 0 14px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin: 14px 0;
+          box-shadow: 0 1px 2px rgba(20,30,60,.08); }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .step { background: var(--primary-weak); border-radius: 10px; padding: 10px; text-align: center; font-size: .9rem; }
+  .step b { display: block; font-size: 1.05rem; }
+  .toc { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .toc a { display: block; text-decoration: none; border-radius: 10px; padding: 10px 12px; color: #fff; font-weight: 800; }
+  .toc a small { display: block; font-weight: 400; opacity: .9; }
+  .bg-score { background: var(--score); } .bg-flag { background: var(--flag); }
+  .bg-timer { background: var(--timer); } .bg-shot { background: var(--shot); }
+  /* 座席図 */
+  .court { border: 2px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; font-size: .85rem; color: var(--muted); }
+  .seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  .seat { border-radius: 8px; padding: 8px 2px; color: #fff; font-weight: 800; font-size: .85rem; line-height: 1.3; }
+  .seat small { display: block; font-weight: 400; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: .8rem; }
+  .pair span { border: 2px dashed var(--line); border-radius: 8px; padding: 2px; }
+  /* 係のカード */
+  .role { border-top: 6px solid; scroll-margin-top: 10px; }
+  .role.score { border-color: var(--score); } .role.flag { border-color: var(--flag); }
+  .role.timer { border-color: var(--timer); } .role.shot { border-color: var(--shot); }
+  .role h2 small { font-weight: 400; color: var(--muted); font-size: .85rem; margin-left: 6px; }
+  .one { font-weight: 800; font-size: 1.05rem; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 800; border-radius: 6px; padding: 0 6px; margin-right: 4px; color: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 6px 0; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--bg); width: 34%; }
+  .warn { background: #fff6e0; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+  .warn b { color: #a35f00; }
+  .ask { background: #f3ecff; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+  .call { display: inline-block; background: #1d2433; color: #fff; border-radius: 14px; padding: 0 10px; margin: 2px 0; font-size: .9rem; }
+  .hb { font-size: .85rem; margin-top: 10px; }
+  .check li { list-style: none; margin-left: -1.4em; }
+  .check input { width: 1.1em; height: 1.1em; vertical-align: -2px; margin-right: 6px; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .back { display: inline-block; margin-bottom: 8px; font-size: .9rem; }
+  @media (max-width: 480px) { .steps { grid-template-columns: 1fr; } .seat { font-size: .75rem; } }
+  @media print {
+    :root { background: #fff; }
+    main { padding: 0; max-width: none; }
+    .card { box-shadow: none; border: 1px solid var(--line); break-inside: avoid; }
+    .role { break-before: page; }
+    .back, .toc { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← TO当番アプリへ</a>
+  <h1>🏀 TOかんたんガイド</h1>
+  <p class="lead">TO（テーブルオフィシャルズ）の仕事を、まず「ざっくり」つかむための資料です。</p>
+
+  <section class="card">
+    <h2>このガイドの使い方</h2>
+    <p>はじめから全部できなくて大丈夫。次の3つの順番で覚えていこう。</p>
+    <div class="steps">
+      <div class="step"><b>① これを読む</b>自分の係で「何をするか」をつかむ</div>
+      <div class="step"><b>② 〇の子に聞く</b>細かいやり方や道具の使い方を教わる</div>
+      <div class="step"><b>③ ハンドブック</b>正式なマニュアルで確かめる</div>
+    </div>
+    <p class="muted">正式なマニュアル：<a href="https://www.japanbasketball.jp/wp-content/uploads/U12_TO-Manual_handbook_20260406.pdf" target="_blank" rel="noopener">U12 TOマニュアル ハンドブック（日本バスケットボール協会）</a>。このガイドのページ番号は、PDFの何枚目かです。</p>
+  </section>
+
+  <section class="card">
+    <h2>TOってなに？</h2>
+    <p>試合の<b>点数・ファウルを記録</b>したり、<b>時間を計ったり</b>する人たちです。審判と協力して、試合を正しくスムーズに進めます。</p>
+    <p>TOを覚えると、ルールがよくわかるようになって、<b>自分のプレーもうまくなります</b>。</p>
+
+    <h3>4つの係と、座る場所</h3>
+    <div class="court">
+      コート（センターライン側）
+      <div class="seats">
+        <div class="seat bg-shot">24秒<small>ショットクロック</small></div>
+        <div class="seat bg-timer">タイマー<small>ゲームクロック</small></div>
+        <div class="seat bg-score">スコア・アロー<small>スコアラー</small></div>
+        <div class="seat bg-flag">旗<small>アシスタントスコアラー</small></div>
+      </div>
+      <div class="pair"><span>⏱ タイマー系（時間）</span><span>📝 スコアラー系（記録）</span></div>
+    </div>
+    <p class="muted">となり同士の2人でペアになって、声をかけ合いながら仕事をします。</p>
+
+    <h3>係を選んでね</h3>
+    <div class="toc">
+      <a class="bg-score" href="#score">📝 スコア・アロー<small>点数・ファウルを書く</small></a>
+      <a class="bg-flag" href="#flag">🚩 旗<small>ファウル数を見せる</small></a>
+      <a class="bg-timer" href="#timer">⏱ タイマー<small>試合の時間を計る</small></a>
+      <a class="bg-shot" href="#shot">⏳ 24秒<small>攻撃の時間を計る</small></a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>試合の時間（U12）</h2>
+    <table>
+      <tr><th>1クォーター</th><td>6分 × 4回（第1〜第4Q）</td></tr>
+      <tr><th>あいだの休み</th><td>第1Qと第2Q、第3Qと第4Qのあいだ：1分<br>ハーフタイム（第2Qと第3Qのあいだ）：5分</td></tr>
+      <tr><th>タイムアウト</th><td>各クォーターに1回ずつ。長さは45秒</td></tr>
+      <tr><th>延長（OT）</th><td>3分（延長しない大会もある）</td></tr>
+    </table>
+  </section>
+
+  <!-- ============ スコア・アロー ============ -->
+  <section class="card role score" id="score">
+    <h2>📝 スコア・アロー<small>スコアラー</small></h2>
+    <p class="one">試合の「記録係」。点数とファウルをスコアシートに書き、タイムアウトや交代を審判に知らせる。</p>
+
+    <h3>使うもの</h3>
+    <p>スコアシート、ペン（赤と黒/青）、定規、ブザー、ポゼッションアロー（矢印）</p>
+
+    <h3>試合の前</h3>
+    <ul>
+      <li>大会名・日付・会場・試合番号、両チームの選手とコーチを書く</li>
+      <li>クォーターごとにペンの色を変える：<b>第1Q・第3Q＝赤</b>、<b>第2Q・第4Q＝黒（青）</b></li>
+    </ul>
+
+    <h3>試合中にやること</h3>
+    <table>
+      <tr><th>点が入った</th><td>ランニングスコアの数字に「／」を引き、横に背番号を書く<br>フリースローは数字の上に「●」</td></tr>
+      <tr><th>ファウル</th><td>その選手のファウル欄に「P」を書く（フリースローがあれば本数を小さく右下に）。チームファウルの数字も×で消す</td></tr>
+      <tr><th>タイムアウト</th><td>ブザー → 両手で「T」→ 請求したチームのベンチを指す</td></tr>
+      <tr><th>交代</th><td>ブザー → 両手を顔の前で「×」→ 申し出たチームのベンチを指す</td></tr>
+      <tr><th>アロー</th><td>ジャンプボールのかわりのスローインで、ボールが選手に触れたら矢印を反対に向ける</td></tr>
+    </table>
+    <p>審判への合図は<b>座ったまま、ブザーと手の合図</b>で。声では伝えません。</p>
+
+    <div class="warn"><b>⚠ よくあるまちがい</b>
+      <ul>
+        <li>スコアボードの点数とランニングスコアがずれる → 点が入るたびに旗の子と点数を言い合って確かめる</li>
+        <li>背番号を見のがす → わからないときは旗の子に「今の何番？」と聞く</li>
+        <li>アローを変え忘れる → ジャンプボールの場面になったら矢印に手を置いて準備</li>
+      </ul>
+    </div>
+    <div class="ask">💬 〇の子に聞いてみよう：「スコアシートの書き方を、1つの試合分見せて」「タイムアウトと交代のブザーはいつ鳴らせる？」</div>
+    <p class="hb">📖 くわしくは <a href="https://www.japanbasketball.jp/wp-content/uploads/U12_TO-Manual_handbook_20260406.pdf#page=3" target="_blank" rel="noopener">ハンドブック P.3〜7</a>（会話の例は P.12〜15）</p>
+  </section>
+
+  <!-- ============ 旗 ============ -->
+  <section class="card role flag" id="flag">
+    <h2>🚩 旗<small>アシスタントスコアラー</small></h2>
+    <p class="one">スコアラーの「相棒」。ファウルの数を標識で見せて、スコアボードの点数を入れる。</p>
+
+    <h3>使うもの</h3>
+    <p>ファウルの数字の標識（1〜5）、チームファウルの赤い標識、スコアボード</p>
+
+    <h3>試合中にやること</h3>
+    <table>
+      <tr><th>点が入った</th><td>スコアボードに点を入れて、「赤4番。19対23」のように<b>点数を声に出して</b>スコアラーに伝える</td></tr>
+      <tr><th>ファウル</th><td>① 先に<b>チームファウル</b>の数を表示<br>② スコアラーの「白4番、3回目」の声を聞いて、<b>個人ファウル</b>の数の標識を見せる（振ったり回したりしない）</td></tr>
+      <tr><th>チームファウル4個目のあと</th><td>次にボールが選手に渡されたら、<b>赤い標識</b>を出す</td></tr>
+      <tr><th>いつも</th><td>点を入れた子・ファウルした子の背番号を見ておく</td></tr>
+    </table>
+
+    <div class="warn"><b>⚠ よくあるまちがい</b>
+      <ul>
+        <li>スコアボードに点を入れ忘れる・反対のチームに入れる</li>
+        <li>赤い標識を出すタイミングがずれる → 「4個目のあと、ボールが渡されたら」</li>
+      </ul>
+    </div>
+    <div class="ask">💬 〇の子に聞いてみよう：「スコアボードの点の入れ方を教えて」「標識はどうやって見せる？」</div>
+    <p class="hb">📖 くわしくは <a href="https://www.japanbasketball.jp/wp-content/uploads/U12_TO-Manual_handbook_20260406.pdf#page=7" target="_blank" rel="noopener">ハンドブック P.7</a>（会話の例は P.12〜15）</p>
+  </section>
+
+  <!-- ============ タイマー ============ -->
+  <section class="card role timer" id="timer">
+    <h2>⏱ タイマー<small>ゲームクロック</small></h2>
+    <p class="one">試合の「時計係」。プレーが動いたらスタート、審判の笛でストップ。</p>
+
+    <h3>使うもの</h3>
+    <p>ゲームクロック（試合の時計）、ストップウォッチ、ブザー</p>
+
+    <h3>スタートとストップ</h3>
+    <table>
+      <tr><th>スタート</th><td>
+        ・最初のジャンプボールで、ボールが<b>タップされた</b>とき<br>
+        ・スローインのボールに、コートの選手が<b>触れた</b>とき<br>
+        ・最後のフリースローが外れて、選手が<b>触れた</b>とき</td></tr>
+      <tr><th>ストップ</th><td>
+        ・審判が<b>笛を鳴らした</b>とき<br>
+        ・タイムアウトを請求したチームの相手が点を入れたとき</td></tr>
+    </table>
+    <p>手の合図：止まっているときは<b>手を開いて上げておき</b>、スタートと同時に<b>手をにぎって下ろす</b>。</p>
+
+    <h3>時間を計る・知らせる</h3>
+    <ul>
+      <li>タイムアウト：審判の合図でストップウォッチをスタートし、45秒を計る。<b>35秒たったとき（残り10秒）</b>と<b>45秒たったとき（残り0秒）</b>にブザー</li>
+      <li>休み時間：終わる少し前と終わったときにブザー（くわしくは〇の子に）</li>
+      <li>クォーターの終わり近くは、試合の時計の残りを「残り1分」「30秒」「24秒」「14秒」と<b>となりの24秒の子に</b>声で伝える（選手や審判に言うのではない）。<br><span class="muted">試合の残りが24秒より少なくなると、24秒の子はショットクロックの表示を消すなど操作が変わるので、その合図になる。慣れてきたらでOK</span></li>
+    </ul>
+
+    <div class="warn"><b>⚠ よくあるまちがい</b>
+      <ul>
+        <li>スローインで、ボールを投げたときにスタートしてしまう → <b>選手が触れたとき</b>にスタート</li>
+        <li>笛に気づくのがおそい → ボールと審判から目をはなさない</li>
+      </ul>
+    </div>
+    <div class="ask">💬 〇の子に聞いてみよう：「時計のボタンはどれ？」「タイムアウトのストップウォッチはどう使う？」</div>
+    <p class="hb">📖 くわしくは <a href="https://www.japanbasketball.jp/wp-content/uploads/U12_TO-Manual_handbook_20260406.pdf#page=8" target="_blank" rel="noopener">ハンドブック P.8</a>（会話の例は P.15〜17）</p>
+  </section>
+
+  <!-- ============ 24秒 ============ -->
+  <section class="card role shot" id="shot">
+    <h2>⏳ 24秒<small>ショットクロックオペレーター</small></h2>
+    <p class="one">攻撃の「残り時間係」。攻めるチームは24秒以内にシュートしないといけない。その24秒を計る。</p>
+
+    <h3>使うもの</h3>
+    <p>ショットクロック（24秒計）の操作ボタン</p>
+
+    <h3>いちばん大事な3つ</h3>
+    <ol>
+      <li><b>ボールを「持った」ら計り始める</b>：選手がボールを持つかドリブルを始めたらスタート。触っただけ・はじいただけではスタートしない（スローインのときだけは、選手が触れたらスタート）</li>
+      <li><b>シュートがリングに当たったら</b>：表示を消して待つ →
+        <br>・攻めていたチームがまたボールを持ったら <b>14秒</b>
+        <br>・守っていたチームがボールを持ったら <b>24秒</b>
+        <br>・シュートが入ったら <b>24秒</b> にもどす</li>
+      <li><b>審判の笛が鳴ったら、まず止める</b>：いきなりリセットしない。審判の合図を見てから「リセット（24/14）」か「そのまま続ける」かを決める</li>
+    </ol>
+
+    <h3>よくある場面</h3>
+    <table>
+      <tr><th>ボールが相手チームにうつった</th><td>24秒にリセット</td></tr>
+      <tr><th>守っていた子が最後に触ってボールが外に出た</th><td>リセットしない（続ける）</td></tr>
+      <tr><th>守っていたチームのファウル</th><td>24秒にリセット</td></tr>
+    </table>
+    <p class="muted">クォーターの終わり近く（試合の時計が残り24秒より少ないとき）は、表示を消すなど操作が少し変わります。タイマーの子の「24秒」「14秒」の声が合図。くわしくは〇の子に聞こう。</p>
+
+    <div class="warn"><b>⚠ よくあるまちがい</b>
+      <ul>
+        <li>ボールに触れただけでスタートしてしまう</li>
+        <li>笛が鳴ってすぐリセットしてしまう → <b>止める → 審判を見る → 決める</b>の順番</li>
+      </ul>
+    </div>
+    <div class="ask">💬 〇の子に聞いてみよう：「14秒にするのはどんなとき？」「迷ったときはどうしてる？」</div>
+    <p class="hb">📖 くわしくは <a href="https://www.japanbasketball.jp/wp-content/uploads/U12_TO-Manual_handbook_20260406.pdf#page=9" target="_blank" rel="noopener">ハンドブック P.9〜12</a>（会話の例は P.15〜17）</p>
+  </section>
+
+  <section class="card">
+    <h2>当日の心がまえ</h2>
+    <ul>
+      <li><b>となりの子と声をかけ合う</b>：「スタート」「ストップ」「OK」など。声はTOの仲間どうしで使うもの。選手や審判には、ブザーと手の合図で伝える</li>
+      <li><b>わからなくなったら、すぐ付き添いの子に聞く</b>：まちがえても大丈夫。だまっているのがいちばん困る</li>
+      <li><b>ボールと審判をよく見る</b>：TOの仕事は、ほとんど「審判の笛」と「ボールの動き」が合図になる</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>✅ できたらチェック（自分の係）</h2>
+    <p class="muted">全部チェックできたら、×から△へ。△からは付き添いのもとで本番にチャレンジ！</p>
+    <ul class="check">
+      <li><label><input type="checkbox">自分の係が「何をする係か」を一言で言える</label></li>
+      <li><label><input type="checkbox">使う道具の名前と場所がわかる</label></li>
+      <li><label><input type="checkbox">「よくあるまちがい」を言える</label></li>
+      <li><label><input type="checkbox">〇の子に、やり方を1回見せてもらった</label></li>
+      <li><label><input type="checkbox">ハンドブックの自分の係のページを読んだ</label></li>
+      <li><label><input type="checkbox">練習や試合で、付き添いと一緒に1回やってみた</label></li>
+    </ul>
+  </section>
+
+  <p class="muted">このガイドは、U12 TOマニュアル ハンドブック（2026年4月、日本バスケットボール協会 TO委員会）をもとに、はじめての人向けにかんたんにまとめたものです。正式なルールや細かいやり方は、ハンドブックと〇の子・コーチに確かめてください。</p>
+</main>
+</body>
+</html>

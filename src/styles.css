@@ -935,3 +935,15 @@ select.input.grow {
 .learn-link:active {
   background: #efe5ff;
 }
+.learn-item {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+}
+.learn-item .learn-role {
+  margin-right: 2px;
+}
+.learn-hb {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}

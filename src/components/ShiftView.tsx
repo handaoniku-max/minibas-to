@@ -1,5 +1,5 @@
 import LevelMark from './LevelMark';
-import { handbookLink, handbookPage } from '../lib/handbook';
+import { guideLink, handbookLink, handbookPage } from '../lib/handbook';
 import {
   buildSlots,
   gameLabel,
@@ -48,16 +48,26 @@ export default function ShiftView({ data, dayId, showLearnList = true }: { data:
               <li key={m}>
                 <strong>{memberName(data, m)}</strong>：
                 {items.map((it, i) => {
-                  const link = handbookLink(it.role);
-                  return link ? (
-                    <a key={i} className="learn-role learn-link" href={link} target="_blank" rel="noopener">
-                      📖 {it.role}
-                      <small>（{it.game}・P.{handbookPage(it.role)}）</small>
-                    </a>
-                  ) : (
-                    <span key={i} className="learn-role">
-                      {it.role}
-                      <small>（{it.game}）</small>
+                  const guide = guideLink(it.role);
+                  const hb = handbookLink(it.role);
+                  return (
+                    <span key={i} className="learn-item">
+                      {guide ? (
+                        <a className="learn-role learn-link" href={guide} target="_blank" rel="noopener">
+                          🔰 {it.role}
+                          <small>（{it.game}）</small>
+                        </a>
+                      ) : (
+                        <span className="learn-role">
+                          {it.role}
+                          <small>（{it.game}）</small>
+                        </span>
+                      )}
+                      {hb && (
+                        <a className="learn-hb" href={hb} target="_blank" rel="noopener">
+                          📖P.{handbookPage(it.role)}
+                        </a>
+                      )}
                     </span>
                   );
                 })}
@@ -65,7 +75,7 @@ export default function ShiftView({ data, dayId, showLearnList = true }: { data:
             ))}
           </ul>
           <p className="muted small">
-            △・×の係は、当日は付き添いのもとでやります。それまでにやり方を覚えておこう。📖 の係名をタップすると、TOハンドブックのそのページが開きます。
+            △・×の係は、当日は付き添いのもとでやります。それまでにやり方を覚えておこう。🔰 の係名をタップすると「TOかんたんガイド」が開きます。まずそれで全体をつかみ、細かいところは○の子に教わるか、📖 のTOハンドブック（正式版）で確かめよう。
           </p>
         </section>
       )}

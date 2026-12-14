@@ -26,3 +26,21 @@ export function handbookLink(roleName: string): string | null {
   const page = handbookPage(roleName);
   return page ? `${HANDBOOK_URL}#page=${page}` : null;
 }
+
+/** かんたんガイド（public/guide.html）の係ごとの見出し */
+const GUIDE_ANCHORS: Record<string, string> = {
+  'スコア・アロー': 'score',
+  旗: 'flag',
+  タイマー: 'timer',
+  '24秒': 'shot',
+};
+
+/** ×の子が最初に読む「TOかんたんガイド」。アプリと同じ場所に置くので相対パス */
+export const GUIDE_URL = 'guide.html';
+
+/** その係のかんたんガイドを開くURL（対応する見出しが無い係は null） */
+export function guideLink(roleName: string): string | null {
+  const key = roleKey(roleName);
+  const hit = Object.entries(GUIDE_ANCHORS).find(([name]) => roleKey(name) === key);
+  return hit ? `${GUIDE_URL}#${hit[1]}` : null;
+}
