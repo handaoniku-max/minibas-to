@@ -995,3 +995,8 @@ select.input.grow {
 .support-none .support-name {
   color: var(--danger);
 }
+.learn-must {
+  color: var(--change);
+  font-size: 0.95rem;
+  background: linear-gradient(transparent 60%, #e4d4ff 60%);
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import VenueOptions from '../components/VenueOptions';
 import { formatDayTitle, gamesOfDay, isDayConfirmed, recordsOfGame, todayStr } from '../lib/domain';
 import { useData } from '../state/DataContext';
 
@@ -46,6 +47,10 @@ export default function Days() {
   return (
     <div className="stack">
       <h1>試合日</h1>
+      <section>
+        <h3>これからの試合日</h3>
+        {upcoming.length ? <ul className="plain-list">{upcoming.map((d) => <DayItem key={d.id} id={d.id} />)}</ul> : <p className="muted">ありません</p>}
+      </section>
       <section className="card">
         <h3>試合日を追加</h3>
         <form className="stack-s" onSubmit={add}>
@@ -55,14 +60,11 @@ export default function Days() {
           </label>
           <label className="field">
             会場
-            <input className="input" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="例: 市民体育館" />
+            <input className="input" list="venue-options" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="選ぶか入力" />
+            <VenueOptions />
           </label>
           <button className="btn btn-primary btn-block">追加</button>
         </form>
-      </section>
-      <section>
-        <h3>これからの試合日</h3>
-        {upcoming.length ? <ul className="plain-list">{upcoming.map((d) => <DayItem key={d.id} id={d.id} />)}</ul> : <p className="muted">ありません</p>}
       </section>
       {past.length > 0 && (
         <section>

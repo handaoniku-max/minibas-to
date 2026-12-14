@@ -92,7 +92,7 @@ export default function ShiftView({
           <p className="muted small">
             △・×の係は、当日は付き添いがつくので安心してね。
             <br />
-            だけど事前に「🔰簡単ガイド」だけは必ず読んで、流れをイメージしておこう。
+            <strong className="learn-must">だけど事前に「🔰簡単ガイド」だけは必ず読んで、流れをイメージしておこう。</strong>
             <br />
             「📖公式ガイド」（TOハンドブック）は全部覚えなくても大丈夫。
             <br />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import VenueOptions from '../components/VenueOptions';
 import DayHeader from '../components/DayHeader';
 import { api } from '../lib/api';
 import { activeMembers, formatDayTitle, gamesOfDay, isAttending } from '../lib/domain';
@@ -64,7 +65,8 @@ export default function DayDetail() {
         <h3>日付・会場</h3>
         <div className="stack-s">
           <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          <input className="input" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="会場" />
+          <input className="input" list="venue-options" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="会場（選ぶか入力）" />
+          <VenueOptions />
           <div className="row gap">
             <button className="btn grow" onClick={saveDay} disabled={date === day.date && venue === day.venue}>
               保存
