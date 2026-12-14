@@ -182,6 +182,22 @@ export function pendingRecordGames(data: AllData): { day: GameDay; games: Game[]
   return out;
 }
 
+/** 当番のある試合のうち、実績がまだ登録されていない試合（＝終わっていない試合） */
+export function unfinishedGames(data: AllData, dayId: string): Game[] {
+  return gamesOfDay(data, dayId).filter((g) => (g.has_to || g.has_mop) && recordsOfGame(data, g.id).length === 0);
+}
+
+/**
+ * ホームに出す試合日：シフトが確定していて、まだ終わっていない試合がある日を日付の早い順に limit 日分。
+ * 全試合の実績が登録済みの日は出さない。
+ */
+export function homeDays(data: AllData, limit = 3): GameDay[] {
+  return [...data.game_days]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .filter((d) => isDayConfirmed(data, d.id) && unfinishedGames(data, d.id).length > 0)
+    .slice(0, limit);
+}
+
 export function nextGameDay(data: AllData): GameDay | undefined {
   const today = todayStr();
   return [...data.game_days].sort((a, b) => a.date.localeCompare(b.date)).find((d) => d.date >= today);

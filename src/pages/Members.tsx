@@ -36,7 +36,7 @@ export default function Members() {
 const NEXT: Record<Level, Level> = { x: 'tri', tri: 'ok', ok: 'x' };
 
 function SkillMatrix() {
-  const { data, update, patch, reload } = useData();
+  const { data, update, patch } = useData();
   const members = activeMembers(data);
   const roles = toRoles(data);
   const levelOf = makeLevelOf(data);
@@ -50,9 +50,8 @@ function SkillMatrix() {
         { member_id: memberId, role_id: roleId, level: next },
       ],
     }));
-    update((pw) => api.setSkill(pw, memberId, roleId, next).then(() => true), { reload: false }).then((ok) => {
-      if (!ok) reload();
-    });
+    // 成功・失敗どちらでも DB から読み直し、他の人の変更も反映する
+    update((pw) => api.setSkill(pw, memberId, roleId, next));
   };
 
   if (members.length === 0) return <p className="muted">メンバーがいません。「メンバー」か「アンケート取込」から登録してください。</p>;

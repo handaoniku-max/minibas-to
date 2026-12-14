@@ -9,14 +9,29 @@ import {
   makeLevelOf,
   memberName,
   mopRole,
+  recordsOfGame,
   toRoles,
 } from '../lib/domain';
 import type { AllData } from '../lib/types';
 
-/** 試合日のシフト（閲覧用）。共有画面とホームで使う */
-export default function ShiftView({ data, dayId, showLearnList = true }: { data: AllData; dayId: string; showLearnList?: boolean }) {
-  const games = gamesOfDay(data, dayId);
-  const slots = buildSlots(data, dayId);
+/**
+ * 試合日のシフト（閲覧用）。共有画面とホームで使う。
+ * hideRecorded: 実績が登録済みの試合（終わった試合）を出さない
+ */
+export default function ShiftView({
+  data,
+  dayId,
+  showLearnList = true,
+  hideRecorded = false,
+}: {
+  data: AllData;
+  dayId: string;
+  showLearnList?: boolean;
+  hideRecorded?: boolean;
+}) {
+  const games = gamesOfDay(data, dayId).filter((g) => !hideRecorded || recordsOfGame(data, g.id).length === 0);
+  const gameIds = new Set(games.map((g) => g.id));
+  const slots = buildSlots(data, dayId).filter((s) => gameIds.has(s.game_id));
   const levelOf = makeLevelOf(data);
   const tRoles = toRoles(data);
   const mop = mopRole(data);
@@ -52,22 +67,22 @@ export default function ShiftView({ data, dayId, showLearnList = true }: { data:
                   const hb = handbookLink(it.role);
                   return (
                     <span key={i} className="learn-item">
-                      {guide ? (
-                        <a className="learn-role learn-link" href={guide} target="_blank" rel="noopener">
-                          🔰 {it.role}
-                          <small>（{it.game}）</small>
+                      <span className="learn-role">
+                        {it.role}
+                        <small>（{it.game}）</small>
+                      </span>
+                      <span className="learn-guides">
+                      {guide && (
+                        <a className="learn-guide" href={guide} target="_blank" rel="noopener">
+                          🔰簡単ガイド
                         </a>
-                      ) : (
-                        <span className="learn-role">
-                          {it.role}
-                          <small>（{it.game}）</small>
-                        </span>
                       )}
                       {hb && (
-                        <a className="learn-hb" href={hb} target="_blank" rel="noopener">
-                          📖P.{handbookPage(it.role)}
+                        <a className="learn-guide learn-guide-official" href={hb} target="_blank" rel="noopener">
+                          📖公式ガイド<small>P.{handbookPage(it.role)}</small>
                         </a>
                       )}
+                      </span>
                     </span>
                   );
                 })}
@@ -75,7 +90,7 @@ export default function ShiftView({ data, dayId, showLearnList = true }: { data:
             ))}
           </ul>
           <p className="muted small">
-            △・×の係は、当日は付き添いのもとでやります。それまでにやり方を覚えておこう。🔰 の係名をタップすると「TOかんたんガイド」が開きます。まずそれで全体をつかみ、細かいところは○の子に教わるか、📖 のTOハンドブック（正式版）で確かめよう。
+            △・×の係は、当日は付き添いのもとでやります。それまでにやり方を覚えておこう。まず「🔰簡単ガイド」で全体をつかみ、細かいところは○の子に教わるか「📖公式ガイド」（TOハンドブック）で確かめよう。
           </p>
         </section>
       )}
@@ -100,22 +115,26 @@ export default function ShiftView({ data, dayId, showLearnList = true }: { data:
                         <th>{r.name}</th>
                         <td>
                           {s.member_id ? (
-                            <>
-                              <span className={lv !== 'ok' ? 'learn-name' : ''}>{memberName(data, s.member_id)}</span>{' '}
-                              {lv && <LevelMark level={lv} />}
-                              {absent && <span className="tag tag-red">不参加</span>}
-                              {s.changed_after_confirm && <span className="tag tag-change">変更</span>}
+                            <div className="assignee">
+                              <div className="assignee-main">
+                                <span className={lv !== 'ok' ? 'learn-name' : ''}>{memberName(data, s.member_id)}</span>{' '}
+                                {lv && <LevelMark level={lv} />}
+                                {absent && <span className="tag tag-red">不参加</span>}
+                                {s.changed_after_confirm && <span className="tag tag-change">変更</span>}
+                              </div>
                               {lv && lv !== 'ok' && (
-                                <div className="support-line">
-                                  付き添い：
-                                  {s.supporter_member_id
-                                    ? memberName(data, s.supporter_member_id)
-                                    : s.supporter_name
-                                      ? `${s.supporter_name}（大人）`
-                                      : <span className="error">未定</span>}
+                                <div className={`support-box ${!s.supporter_member_id && !s.supporter_name ? 'support-none' : ''}`}>
+                                  <span className="support-label">付き添い</span>
+                                  <span className="support-name">
+                                    {s.supporter_member_id
+                                      ? memberName(data, s.supporter_member_id)
+                                      : s.supporter_name
+                                        ? `${s.supporter_name}（大人）`
+                                        : '未定'}
+                                  </span>
                                 </div>
                               )}
-                            </>
+                            </div>
                           ) : (
                             <span className="error">空き</span>
                           )}

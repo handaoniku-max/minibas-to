@@ -101,7 +101,7 @@ code {
   right: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: #fff;
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
@@ -535,7 +535,7 @@ select.input.grow {
   font-size: 0.88rem;
   color: var(--muted);
   padding: 8px 4px;
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: 1px solid var(--line);
 }
 .shift-table td {
@@ -550,10 +550,6 @@ select.input.grow {
   font-weight: 800;
   text-decoration: underline wavy #b28ce8;
   text-underline-offset: 4px;
-}
-.support-line {
-  font-size: 0.85rem;
-  color: var(--muted);
 }
 .mop-line {
   margin-top: 10px;
@@ -928,22 +924,74 @@ select.input.grow {
   color: #fff;
   border-bottom-color: var(--primary);
 }
-.learn-link {
-  text-decoration: none;
-  cursor: pointer;
-}
-.learn-link:active {
-  background: #efe5ff;
-}
 .learn-item {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  margin-right: 6px;
+  gap: 4px;
+  margin: 4px 0;
 }
 .learn-item .learn-role {
-  margin-right: 2px;
-}
-.learn-hb {
-  font-size: 0.8rem;
+  margin: 0;
   white-space: nowrap;
+}
+.learn-guides {
+  display: inline-flex;
+  gap: 4px;
+}
+.learn-guide {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 7px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.learn-guide small {
+  font-weight: 400;
+  margin-left: 2px;
+}
+.learn-guide-official {
+  border-color: #b9c1d0;
+  color: #4a5366;
+}
+.assignee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.support-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--ok-weak);
+  border: 2px solid var(--ok);
+}
+.support-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ok);
+}
+.support-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.support-none {
+  background: var(--danger-weak);
+  border-color: var(--danger);
+}
+.support-none .support-label,
+.support-none .support-name {
+  color: var(--danger);
 }

@@ -40,7 +40,7 @@ function busyInGame(slots: Slot[], gameId: string, except?: { key: string; part:
 
 export default function ShiftEdit() {
   const { dayId = '' } = useParams();
-  const { data, update, patch, toast } = useData();
+  const { data, update, reload, toast } = useData();
   const [picking, setPicking] = useState<Picking>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
 
@@ -55,73 +55,103 @@ export default function ShiftEdit() {
   const mop = mopRole(data);
   const counts = seasonCounts(data);
   const attendees = attendeesOf(data, day.id);
-  const roleName = (id: string) => data.roles.find((r) => r.id === id)?.name ?? '';
   const hasAny = slots.some((s) => s.member_id);
 
-  /** 枠を保存（その日の全枠を置き換え）。表示は先に変える */
-  const save = async (next: Slot[], opts: { confirm?: boolean; done?: string } = {}) => {
-    const isConfirmed = opts.confirm ?? confirmed;
-    const rows = next.map((s) => ({
-      game_id: s.game_id,
-      role_id: s.role_id,
-      slot: s.slot,
-      member_id: s.member_id,
-      supporter_member_id: s.supporter_member_id,
-      supporter_name: s.supporter_name,
-      confirmed: isConfirmed,
-      changed_after_confirm: opts.confirm ? false : s.changed_after_confirm,
-    }));
-    const prev = data.assignments;
-    const gameIds = new Set(games.map((g) => g.id));
-    patch((d) => ({ ...d, assignments: [...d.assignments.filter((a) => !gameIds.has(a.game_id)), ...rows] }));
-    const ok = await update((pw) => api.saveDayAssignments(pw, day.id, rows).then(() => true), { done: opts.done });
-    if (!ok) patch((d) => ({ ...d, assignments: prev }));
-    return ok;
+  /**
+   * 枠を保存（その日の全枠を置き換え）。
+   * 他の人の変更を上書きしないよう、保存の直前に DB から読み直し、その最新の枠に変更を当ててから保存する。
+   */
+  const save = async (
+    build: (d: AllData) => Slot[] | null,
+    opts: { confirm?: boolean; done?: string } = {},
+  ) => {
+    let saved = false;
+    await update(
+      async (pw) => {
+        const d = await reload();
+        if (!d) throw new Error('最新のシフトを読み込めませんでした。もう一度お試しください');
+        const next = build(d);
+        if (!next) return;
+        const isConfirmed = opts.confirm ?? isDayConfirmed(d, day.id);
+        const rows = next.map((s) => ({
+          game_id: s.game_id,
+          role_id: s.role_id,
+          slot: s.slot,
+          member_id: s.member_id,
+          supporter_member_id: s.supporter_member_id,
+          supporter_name: s.supporter_name,
+          confirmed: isConfirmed,
+          changed_after_confirm: opts.confirm ? false : s.changed_after_confirm,
+        }));
+        await api.saveDayAssignments(pw, day.id, rows);
+        saved = true;
+      },
+      { done: opts.done },
+    );
+    return saved;
   };
 
   const runAuto = async () => {
     if (confirmed && !confirm('確定済みのシフトを作り直します（確定は解除されます）。よろしいですか？')) return;
     if (hasAny && !confirmed && !confirm('今の案を捨てて、自動割り当てをやり直します。よろしいですか？')) return;
-    const result = autoAssign({
-      games: games.map((g) => ({ id: g.id, has_to: g.has_to, has_mop: g.has_mop })),
-      attendees: attendees.map((m) => m.id),
-      toRoleIds: tRoles.map((r) => r.id),
-      mopRoleId: mop?.id ?? null,
-      levelOf,
-      counts,
-      settings: data.settings,
-    });
-    const plan = new Map(result.slots.map((p) => [`${p.game_id}:${p.role_id}:${p.slot}`, p]));
-    const next = slots.map((s) => {
-      const p = plan.get(s.key);
-      return {
-        ...s,
-        member_id: p?.member_id ?? null,
-        supporter_member_id: p?.supporter_member_id ?? null,
-        supporter_name: null,
-        changed_after_confirm: false,
-      };
-    });
-    setWarnings(
-      result.warnings.map((w) => {
-        const g = games.find((x) => x.id === w.game_id);
-        return `第${g?.game_no}試合${w.role_id ? ` ${roleName(w.role_id)}` : ''}: ${w.message}`;
-      }),
+    await save(
+      (d) => {
+        const dGames = gamesOfDay(d, day.id);
+        const dMop = mopRole(d);
+        const result = autoAssign({
+          games: dGames.map((g) => ({ id: g.id, has_to: g.has_to, has_mop: g.has_mop })),
+          attendees: attendeesOf(d, day.id).map((m) => m.id),
+          toRoleIds: toRoles(d).map((r) => r.id),
+          mopRoleId: dMop?.id ?? null,
+          levelOf: makeLevelOf(d),
+          counts: seasonCounts(d),
+          settings: d.settings,
+        });
+        const plan = new Map(result.slots.map((p) => [`${p.game_id}:${p.role_id}:${p.slot}`, p]));
+        const rn = (id: string) => d.roles.find((r) => r.id === id)?.name ?? '';
+        setWarnings(
+          result.warnings.map((w) => {
+            const g = dGames.find((x) => x.id === w.game_id);
+            return `第${g?.game_no}試合${w.role_id ? ` ${rn(w.role_id)}` : ''}: ${w.message}`;
+          }),
+        );
+        return buildSlots(d, day.id).map((s) => {
+          const p = plan.get(s.key);
+          return {
+            ...s,
+            member_id: p?.member_id ?? null,
+            supporter_member_id: p?.supporter_member_id ?? null,
+            supporter_name: null,
+            changed_after_confirm: false,
+          };
+        });
+      },
+      { confirm: false, done: '自動割り当ての案を作りました' },
     );
-    await save(next, { confirm: false, done: '自動割り当ての案を作りました' });
   };
 
   const doConfirm = async () => {
-    const ok = await save(slots, { confirm: true, done: 'シフトを確定しました' });
+    const ok = await save((d) => buildSlots(d, day.id), { confirm: true, done: 'シフトを確定しました' });
     if (ok) setWarnings([]);
   };
 
   const changeSlot = (key: string, changes: Partial<Slot>) => {
-    const next = slots.map((s) =>
-      s.key === key ? { ...s, ...changes, changed_after_confirm: confirmed ? true : s.changed_after_confirm } : s,
-    );
     setPicking(null);
-    save(next, { done: confirmed ? '変更しました（共有URLに反映）' : undefined });
+    save(
+      (d) => {
+        const dConfirmed = isDayConfirmed(d, day.id);
+        return buildSlots(d, day.id).map((s) =>
+          s.key === key ? { ...s, ...changes, changed_after_confirm: dConfirmed ? true : s.changed_after_confirm } : s,
+        );
+      },
+      { done: confirmed ? '変更しました（共有URLに反映）' : undefined },
+    );
+  };
+
+  /** 枠をタップしたら、候補を最新の状態で出すために読み直す */
+  const openPicker = (p: Picking) => {
+    setPicking(p);
+    reload();
   };
 
   const copyUrl = async () => {
@@ -215,7 +245,7 @@ export default function ShiftEdit() {
                           <div className="slot-role">{r.name}</div>
                           <button
                             className={`slot-btn ${!s.member_id || absent ? 'slot-empty' : ''}`}
-                            onClick={() => setPicking({ key: s.key, kind: 'main' })}
+                            onClick={() => openPicker({ key: s.key, kind: 'main' })}
                           >
                             {s.member_id ? (
                               <>
@@ -230,7 +260,7 @@ export default function ShiftEdit() {
                           {needSup && (
                             <button
                               className={`slot-btn slot-sup ${(!s.supporter_member_id && !s.supporter_name) || supAbsent ? 'slot-empty' : ''}`}
-                              onClick={() => setPicking({ key: s.key, kind: 'support' })}
+                              onClick={() => openPicker({ key: s.key, kind: 'support' })}
                             >
                               付き添い：
                               {s.supporter_member_id
@@ -258,7 +288,7 @@ export default function ShiftEdit() {
                             <button
                               key={s.key}
                               className={`slot-btn ${!s.member_id || absent ? 'slot-empty' : ''}`}
-                              onClick={() => setPicking({ key: s.key, kind: 'main' })}
+                              onClick={() => openPicker({ key: s.key, kind: 'main' })}
                             >
                               {s.member_id ? memberName(data, s.member_id) : '空き'}
                               {absent && <span className="tag tag-red">不参加</span>}

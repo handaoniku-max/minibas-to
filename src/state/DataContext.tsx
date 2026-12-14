@@ -12,7 +12,8 @@ import type { AllData } from '../lib/types';
 
 interface DataCtx {
   data: AllData;
-  reload(): Promise<void>;
+  /** DB から読み直す。読めたら最新のデータを返す */
+  reload(): Promise<AllData | null>;
   /** ローカルの表示だけ先に変える（楽観的更新） */
   patch(fn: (d: AllData) => AllData): void;
   /**
@@ -50,12 +51,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     toastTimer.current = window.setTimeout(() => setToastMsg(null), kind === 'error' ? 5000 : 2200);
   }, []);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<AllData | null> => {
     const pw = getViewPassword() ?? getUpdatePassword();
-    if (!pw) return;
+    if (!pw) return null;
     try {
-      setData(await api.getAll(pw));
+      const d = await api.getAll(pw);
+      setData(d);
       setLoadError(null);
+      return d;
     } catch (e) {
       if (e instanceof InvalidPasswordError) {
         clearViewPassword();
@@ -64,11 +67,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
       } else {
         setLoadError(errorMessage(e));
       }
+      return null;
     }
   }, []);
 
   useEffect(() => {
     if (viewPw) reload();
+  }, [viewPw, reload]);
+
+  // 他の人の更新を取りこぼさないよう、アプリに戻ってきたときも読み直す
+  useEffect(() => {
+    if (!viewPw) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, [viewPw, reload]);
 
   const requestPassword = useCallback(
@@ -82,7 +100,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         let pw = getUpdatePassword();
         if (!pw) {
           pw = await requestPassword();
-          if (!pw) return undefined;
+          if (!pw) {
+            await reload(); // 先に変えた表示を DB の状態に戻す
+            return undefined;
+          }
         }
         try {
           const r = await fn(pw);

@@ -8,7 +8,7 @@ import { useData } from '../state/DataContext';
 
 export default function DayDetail() {
   const { dayId = '' } = useParams();
-  const { data, update, patch, reload } = useData();
+  const { data, update, patch } = useData();
   const nav = useNavigate();
   const day = data.game_days.find((d) => d.id === dayId);
   const [date, setDate] = useState(day?.date ?? '');
@@ -52,10 +52,8 @@ export default function DayDetail() {
         { game_day_id: day.id, member_id: memberId, attending: next },
       ],
     }));
-    // 失敗・キャンセル時はサーバーの状態に戻す
-    update((pw) => api.setAttendance(pw, day.id, memberId, next).then(() => true), { reload: false }).then((ok) => {
-      if (!ok) reload();
-    });
+    // 成功・失敗どちらでも DB から読み直し、他の人の変更も反映する
+    update((pw) => api.setAttendance(pw, day.id, memberId, next));
   };
 
   return (
