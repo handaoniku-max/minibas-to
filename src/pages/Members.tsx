@@ -74,6 +74,7 @@ function SkillMatrix() {
               <tr key={m.id}>
                 <th className="sticky">
                   <Link to={`/stats/${m.id}`}>{m.display_name}</Link>
+                  {m.grade ? <small className="muted"> {m.grade}年</small> : null}
                 </th>
                 {roles.map((r) => (
                   <td key={r.id}>
