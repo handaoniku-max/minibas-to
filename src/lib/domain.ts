@@ -1,8 +1,11 @@
 import type { SeasonCounts } from './autoAssign';
 import type { AllData, Assignment, Game, GameDay, Level, Member, RecordRow, Role } from './types';
 
-/** 会場の選択肢（コンボボックス。ほかの会場は手入力できる） */
-export const VENUES = ['宮本小学校', '峰台小学校'];
+/** 会場の選択肢（ラジオボタンの表示名と、登録する会場名）。ほかの会場は「その他」で手入力する */
+export const VENUES = [
+  { label: '宮本', name: '宮本小学校' },
+  { label: '峰台', name: '峰台小学校' },
+];
 
 export function todayStr(): string {
   const d = new Date();

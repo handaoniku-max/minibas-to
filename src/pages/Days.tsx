@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
-import VenueOptions from '../components/VenueOptions';
+import VenueField from '../components/VenueField';
 import { formatDayTitle, gamesOfDay, isDayConfirmed, recordsOfGame, todayStr } from '../lib/domain';
 import { useData } from '../state/DataContext';
 
@@ -58,11 +58,10 @@ export default function Days() {
             日付
             <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </label>
-          <label className="field">
+          <div className="field">
             会場
-            <input className="input" list="venue-options" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="選ぶか入力" />
-            <VenueOptions />
-          </label>
+            <VenueField value={venue} onChange={setVenue} />
+          </div>
           <button className="btn btn-primary btn-block">追加</button>
         </form>
       </section>

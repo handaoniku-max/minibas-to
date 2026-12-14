@@ -1000,3 +1000,35 @@ select.input.grow {
   font-size: 0.95rem;
   background: linear-gradient(transparent 60%, #e4d4ff 60%);
 }
+.venue-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.venue-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.venue-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.venue-option.on {
+  border-color: var(--primary);
+  background: var(--primary-weak);
+  color: var(--primary);
+}
+.venue-option input {
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+}
