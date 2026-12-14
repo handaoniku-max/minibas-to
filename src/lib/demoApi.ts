@@ -1,3 +1,4 @@
+import { autoCompleteRecords } from './autoComplete';
 import type { Api } from './api';
 import { InvalidPasswordError } from './api';
 import { DEFAULT_SETTINGS, type AllData, type Level } from './types';
@@ -123,6 +124,12 @@ export function createDemoApi(): Api {
       await delay();
       const db = load();
       if (pw !== db.view_password && pw !== db.password) throw new InvalidPasswordError();
+      // 本番では Supabase の定期実行（毎日21時）が行う自動登録を、デモでは読み込みのたびに行う
+      const auto = autoCompleteRecords(db, new Date());
+      if (auto.length) {
+        db.records.push(...auto.map((r) => ({ ...r, id: uid() })));
+        save(db);
+      }
       const { password: _p, view_password: _v, ...data } = db;
       return structuredClone({
         ...data,

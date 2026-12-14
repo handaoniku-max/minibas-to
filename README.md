@@ -41,7 +41,8 @@
 
    以後の変更はアプリの「設定」画面からできます。
 
-4. Project Settings → API で **Project URL** と **anon public key** を控える
+4. SQL Editor で [`supabase/migrations/20261214000000_auto_complete_records.sql`](supabase/migrations/20261214000000_auto_complete_records.sql) の中身を実行する（実績の自動登録。下の「実績の自動登録」を参照）
+5. Project Settings → API で **Project URL** と **anon public key** を控える
 
 ### 2. GitHub Pages
 
@@ -86,6 +87,19 @@ Node.js の代わりに Deno 2 でも `deno install` → `deno task dev` / `deno
 4. 当日の入れ替えは、シフト編集で枠をタップ → 回数の少ない順の候補から選ぶ（共有URLには「変更」の印が出る）
 5. 試合後 → ホームの「実績が未入力の試合」→ 予定どおりなら「予定どおり完了」を1回タップ
 6. **集計** で回数の偏り、未実施の回数、係ごとの○の人数を見る
+
+## 実績の自動登録（毎日21時）
+
+実績を入力しなくても、試合の日の 21 時（日本時間）に「予定どおり完了」として自動で登録します。
+
+- Supabase の **pg_cron**（定期実行）が毎日 12:00 UTC（= 21:00 日本時間）に `auto_complete_records()` を呼ぶ
+- 対象: 試合日が今日以前（今日の分は21時以降）・当番あり・シフト確定済み・実績が1件もない試合。前日までに漏れた試合もまとめて登録する
+- 確定シフトの担当と付き添い（子ども）を「実施」で記録する。その日「不参加」になっている子は「未実施」。メモに「21時に自動で「予定どおり完了」」と入る
+- 手で入力した実績は上書きしない。「未入力に戻す」をした試合は、次の21時に再び自動登録される
+- アプリ（anon キー）からは呼べない。定期実行の状態は Supabase の Integrations → Cron（または `select * from cron.job_run_details order by start_time desc limit 10;`）で確認できる
+- 止めるとき: `select cron.unschedule('auto-complete-records');`
+- 規則はアプリ側にも同じものがある（[src/lib/autoComplete.ts](src/lib/autoComplete.ts)）。デモモードでは、データを読み込むたびにこれで自動登録する
+- 注意: Supabase の無料プランは、しばらく使われないとプロジェクトが一時停止し、その間は定期実行も止まる。再開後の最初の21時に、漏れた試合がまとめて登録される
 
 ## 自動割り当て（SPEC 6章）の実装メモ
 

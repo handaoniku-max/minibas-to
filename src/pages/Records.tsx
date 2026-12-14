@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DayHeader from '../components/DayHeader';
 import { api, type RecordsForGame } from '../lib/api';
+import { AUTO_COMPLETE_HOUR } from '../lib/autoComplete';
 import {
   activeMembers,
   buildSlots,
@@ -123,6 +124,11 @@ export default function Records() {
     <div className="stack">
       <DayHeader day={day} />
       {!confirmed && <p className="card warn-card small">この日のシフトはまだ確定していません。<Link to={`/days/${day.id}/shift`}>シフト編集へ</Link></p>}
+      {confirmed && pendingGames.length > 0 && (
+        <p className="muted small">
+          入力しなくても、試合の日の{AUTO_COMPLETE_HOUR}時に「予定どおり完了」として自動で登録されます。予定と違った試合だけ、それまでに直してください（自動登録のあとも「修正する」から直せます）。
+        </p>
+      )}
 
       {pendingGames.length > 1 && (
         <button className="btn btn-primary btn-block btn-big" onClick={() => saveGames(pendingGames, `${pendingGames.length}試合の実績を確定しました`)}>

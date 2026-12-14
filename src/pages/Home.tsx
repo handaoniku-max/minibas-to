@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import ShiftView from '../components/ShiftView';
+import { AUTO_COMPLETE_HOUR } from '../lib/autoComplete';
 import { formatDate, formatDayTitle, homeDays, nextGameDay, pendingRecordGames } from '../lib/domain';
 import { useData } from '../state/DataContext';
 
@@ -15,6 +16,7 @@ export default function Home() {
       {pending.length > 0 && (
         <section className="card warn-card">
           <h2>✍️ 実績が未入力の試合</h2>
+          <p className="muted small">予定と違った試合だけ直してください。入力しなくても、{AUTO_COMPLETE_HOUR}時に「予定どおり完了」として自動で登録されます。</p>
           <ul className="link-list">
             {pending.map(({ day, games }) => (
               <li key={day.id}>
