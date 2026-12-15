@@ -108,6 +108,31 @@ export function seasonCounts(data: AllData): SeasonStats {
   return c;
 }
 
+/**
+ * シフトを組むときに使う回数：今季の実績（実施）＋ ほかの試合日の「確定済みで、まだ実績が無い」担当。
+ * 先の日のシフトを続けて作っても同じ子に偏らないようにする。
+ * dayId（今組んでいる日）の予定は含めない。不参加の子の担当は、代わりの子がやるので数えない。
+ */
+export function planningCounts(data: AllData, dayId: string): SeasonStats {
+  const c = seasonCounts(data);
+  const inc = (o: Record<string, number>, k: string) => (o[k] = (o[k] ?? 0) + 1);
+  const mop = mopRole(data);
+  for (const day of data.game_days) {
+    if (day.id === dayId || day.date < data.settings.season_start || !isDayConfirmed(data, day.id)) continue;
+    const open = new Set(unfinishedGames(data, day.id).map((g) => g.id));
+    for (const s of buildSlots(data, day.id)) {
+      if (!open.has(s.game_id)) continue;
+      if (s.member_id && isAttending(data, day.id, s.member_id)) {
+        c.byRole[s.member_id] ??= {};
+        inc(c.byRole[s.member_id], s.role_id);
+        inc(s.role_id === mop?.id ? c.mop : c.toTotal, s.member_id);
+      }
+      if (s.supporter_member_id && isAttending(data, day.id, s.supporter_member_id)) inc(c.support, s.supporter_member_id);
+    }
+  }
+  return c;
+}
+
 /** シフトの1枠 */
 export interface Slot {
   key: string;
@@ -215,4 +240,32 @@ export function gameLabel(g: Game): string {
 
 export function shareUrl(dayId: string): string {
   return `${location.origin}${location.pathname}#/share/${dayId}`;
+}
+
+/** LINE・BAND に貼る文章（担当一覧＋共有URL）。○△×は載せない */
+export function shiftText(data: AllData, dayId: string, url: string): string {
+  const day = data.game_days.find((d) => d.id === dayId);
+  if (!day) return '';
+  const levelOf = makeLevelOf(data);
+  const mop = mopRole(data);
+  const slots = buildSlots(data, dayId);
+  const name = (id: string | null) =>
+    !id ? '未定' : isAttending(data, dayId, id) ? memberName(data, id) : `${memberName(data, id)}（不参加・調整中）`;
+
+  const lines = [`🏀 ${formatDayTitle(day)} TO当番`];
+  for (const g of gamesOfDay(data, dayId)) {
+    lines.push('', `■ ${gameLabel(g)}`);
+    if (!g.has_to && !g.has_mop) lines.push('当番なし');
+    const gs = slots.filter((s) => s.game_id === g.id);
+    for (const s of gs.filter((x) => x.role_id !== mop?.id)) {
+      const role = data.roles.find((r) => r.id === s.role_id)?.name ?? '';
+      const needSupport = s.member_id && levelOf(s.member_id, s.role_id) !== 'ok';
+      const support = needSupport ? `（付き添い：${s.supporter_member_id ? name(s.supporter_member_id) : s.supporter_name || '未定'}）` : '';
+      lines.push(`・${role}：${name(s.member_id)}${support}`);
+    }
+    const mops = gs.filter((s) => s.role_id === mop?.id);
+    if (mop && mops.length) lines.push(`・${mop.name}：${mops.map((s) => name(s.member_id)).join('、')}`);
+  }
+  lines.push('', '▼ 最新のシフトと覚えること（合言葉が必要）', url);
+  return lines.join('\n');
 }

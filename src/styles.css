@@ -206,6 +206,12 @@ code {
 .share-card {
   background: var(--primary-weak);
 }
+.share-text {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
 
 .btn {
   display: inline-flex;

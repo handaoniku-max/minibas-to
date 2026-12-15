@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DayHeader from '../components/DayHeader';
 import LevelMark from '../components/LevelMark';
@@ -15,8 +15,9 @@ import {
   makeLevelOf,
   memberName,
   mopRole,
-  seasonCounts,
+  planningCounts,
   shareUrl,
+  shiftText,
   toRoles,
   type Slot,
 } from '../lib/domain';
@@ -43,6 +44,7 @@ export default function ShiftEdit() {
   const { data, update, reload, toast } = useData();
   const [picking, setPicking] = useState<Picking>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const textRef = useRef<HTMLTextAreaElement>(null);
 
   const day = data.game_days.find((d) => d.id === dayId);
   if (!day) return <p className="muted">試合日が見つかりません。</p>;
@@ -53,7 +55,7 @@ export default function ShiftEdit() {
   const levelOf = makeLevelOf(data);
   const tRoles = toRoles(data);
   const mop = mopRole(data);
-  const counts = seasonCounts(data);
+  const counts = planningCounts(data, day.id);
   const attendees = attendeesOf(data, day.id);
   const hasAny = slots.some((s) => s.member_id);
 
@@ -104,7 +106,7 @@ export default function ShiftEdit() {
           toRoleIds: toRoles(d).map((r) => r.id),
           mopRoleId: dMop?.id ?? null,
           levelOf: makeLevelOf(d),
-          counts: seasonCounts(d),
+          counts: planningCounts(d, day.id),
           settings: d.settings,
         });
         const plan = new Map(result.slots.map((p) => [`${p.game_id}:${p.role_id}:${p.slot}`, p]));
@@ -163,6 +165,19 @@ export default function ShiftEdit() {
     }
   };
 
+  const text = confirmed ? shiftText(data, day.id, shareUrl(day.id)) : '';
+  const copyText = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('担当一覧をコピーしました');
+    } catch {
+      // アプリ内ブラウザなどで拒否されたときは、文章を選択して昔ながらの方法でコピーする
+      textRef.current?.select();
+      if (document.execCommand('copy')) toast('担当一覧をコピーしました');
+      else toast('コピーできませんでした。選択された文章を長押ししてコピーしてください', 'error');
+    }
+  };
+
   const issues = collectIssues(data, day.id, slots);
   const pickingSlot = picking ? slots.find((s) => s.key === picking.key) : undefined;
 
@@ -195,12 +210,24 @@ export default function ShiftEdit() {
 
           {confirmed && (
             <section className="card share-card">
-              <h3>共有URL</h3>
-              <p className="muted small">LINE・BAND に貼ってください。変更しても URL は同じで、開けば最新のシフトが見えます（閲覧には合言葉が必要）。</p>
+              <h3>LINE・BAND で知らせる</h3>
+              <p className="muted small">担当一覧とURLをまとめてコピーします。子どもの名前が載るので、チームのグループにだけ貼ってください。</p>
+              <textarea
+                ref={textRef}
+                className="input share-text"
+                readOnly
+                rows={8}
+                value={text}
+                aria-label="LINE・BAND に貼る文章"
+              />
+              <button className="btn btn-primary btn-block" onClick={copyText}>
+                📋 担当一覧をコピー
+              </button>
+              <p className="muted small">URLだけ送るとき。変更しても URL は同じで、開けば最新のシフトが見えます（閲覧には合言葉が必要）。貼った文章は変わらないので、変更後はもう一度コピーして送ってください。</p>
               <div className="row gap">
                 <input className="input grow" readOnly value={shareUrl(day.id)} onFocus={(e) => e.target.select()} />
-                <button className="btn btn-primary" onClick={copyUrl}>
-                  コピー
+                <button className="btn" onClick={copyUrl}>
+                  URLをコピー
                 </button>
               </div>
               <Link to={`/share/${day.id}`} className="small">共有画面を開く →</Link>
@@ -365,7 +392,7 @@ function Picker({
   slots: Slot[];
   slot: Slot;
   kind: 'main' | 'support';
-  counts: ReturnType<typeof seasonCounts>;
+  counts: ReturnType<typeof planningCounts>;
   onClose: () => void;
   onPick: (changes: Partial<Slot>) => void;
 }) {
@@ -388,7 +415,7 @@ function Picker({
     return (
       <Sheet title={`第${game.game_no}試合 ${role.name} の付き添い`} onClose={onClose}>
         {absentNote && <p className="error">{absentNote}</p>}
-        <p className="muted small">その係が○の子（学年不問）。この試合で担当がある子は選べません。</p>
+        <p className="muted small">その係が○の子（学年不問）。回数には、ほかの日の確定済みの予定も含みます。この試合で担当がある子は選べません。</p>
         <ul className="pick-list">
           {cands.map((m) => {
             const isBusy = busy.has(m.id);
@@ -403,7 +430,7 @@ function Picker({
                     {m.display_name} <LevelMark level="ok" />
                   </span>
                   <span className="pick-meta">
-                    {isBusy ? 'この試合で担当あり' : `今季 付き添い${counts.support[m.id] ?? 0}回`}
+                    {isBusy ? 'この試合で担当あり' : `付き添い${counts.support[m.id] ?? 0}回`}
                   </span>
                 </button>
               </li>
@@ -470,7 +497,7 @@ function Picker({
     <Sheet title={`第${game.game_no}試合 ${role.name}`} onClose={onClose}>
       {absentNote && <p className="error">{absentNote}</p>}
       <p className="muted small">
-        回数の少ない順（今季の{isMop ? 'モップ' : 'TO'}回数）。{!isMop && '△・×の子には付き添いが付きます。'}
+        回数の少ない順（今季の{isMop ? 'モップ' : 'TO'}回数。ほかの日の確定済みの予定も含む）。{!isMop && '△・×の子には付き添いが付きます。'}
       </p>
       <ul className="pick-list">
         {cands.map((m) => {
